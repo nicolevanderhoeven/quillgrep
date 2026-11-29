@@ -194,6 +194,35 @@ If you keep the config somewhere other than the default, add `"--config", "/path
 
 Then ask Claude something like *"Using my notes, what should I focus on this week?"*.
 
+**ChatGPT**: ChatGPT cannot start Quillgrep the way Claude does. It only connects to *remote* MCP servers (over
+streaming HTTP or SSE) from ChatGPT on the web, and `quillgrep mcp` is a local program that talks over standard
+input and output. So you cannot paste `quillgrep mcp` into ChatGPT. OpenAI's route for a server that lives on your
+own computer is a **Secure MCP Tunnel**: a small program from OpenAI, `tunnel-client`, runs on your machine, makes
+outbound connections to OpenAI, and relays ChatGPT's requests to `quillgrep mcp`. Nothing has to listen on the internet
+and no port is opened. In outline:
+
+1. Create a tunnel in your OpenAI Platform organization's tunnel settings and note its `tunnel_id`.
+2. Install `tunnel-client`, point it at the command `quillgrep mcp` (it supports stdio servers), and keep it
+   running. Quillgrep must be indexed and Ollama running on that same computer.
+3. In ChatGPT on the web, open *Plugins*, choose *Add custom MCP server*, set *Connection* to *Tunnel*, select your
+   tunnel, acknowledge the risk warning and create the plugin.
+
+Availability depends on your plan and workspace: OpenAI says full custom MCP support is for ChatGPT Business and
+Enterprise/Edu, that Pro accounts can connect custom servers with read/fetch permissions only, and that workspace
+admins can restrict it. The steps, plan details and menu names change, so follow OpenAI's current guides
+rather than this outline: [Connecting custom MCP servers in
+ChatGPT](https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt),
+[Add custom MCP server](https://developers.openai.com/api/docs/guides/developer-mode) and
+[Secure MCP Tunnels](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels).
+
+> **Privacy: this one leaves your computer.** The notes themselves still never leave, but with ChatGPT the
+> question you ask and the synthesis Quillgrep writes in reply travel through OpenAI's servers and are handled
+> under your OpenAI account's terms and retention settings. Every other part of Quillgrep keeps everything on your
+> machine; this is the exception. The `[privacy]` controls below still apply, and the [audit
+> log](#what-the-mcp-server-shares-and-what-it-never-does) still records every request. Do not instead put
+> `quillgrep mcp` behind a public web address or a general-purpose tunnel: Quillgrep has no HTTP transport or
+> authentication, and that would make it reachable from outside your computer.
+
 **Time limits.** `depth: "fast"` answers in tens of seconds. `depth: "deep"` can take several minutes, and
 some clients give up on a tool call after a minute or so. In Claude Code you can raise the limit with the
 `MCP_TOOL_TIMEOUT` environment variable (milliseconds).
